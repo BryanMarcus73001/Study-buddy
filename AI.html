@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Study Buddy — Distraction & Homework Helper</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-control: #f1f5f9;
+      --bg-control-hover: #e2e8f0;
+      --text-main: #1e293b;
+      --text-heading: #0f172a;
+      --text-muted: #64748b;
+      --text-label: #475569;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --note-bg: #eff6ff;
+      --note-border: #bfdbfe;
+      --note-text: #1e40af;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --modal-backdrop: rgba(15, 23, 42, 0.45);
+    }
+
+    body[data-theme="paper"] {
+      --bg-page: #f7f3eb;
+      --bg-card: #fffdf9;
+      --bg-subtle: #faf6ef;
+      --bg-control: #f0e9dc;
+      --bg-control-hover: #e5dccb;
+      --text-main: #292524;
+      --text-heading: #1c1917;
+      --text-muted: #78716c;
+      --text-label: #57534e;
+      --border: #e7dfd1;
+      --border-strong: #d6cbb8;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-text: #ffffff;
+      --note-bg: #f0fdfa;
+      --note-border: #99f6e4;
+      --note-text: #115e59;
+      --shadow: 0 4px 16px rgba(41, 37, 36, 0.06);
+    }
+
+    body[data-theme="dark"] {
+      --bg-page: #0f172a;
+      --bg-card: #1e293b;
+      --bg-subtle: #0f172a;
+      --bg-control: #334155;
+      --bg-control-hover: #475569;
+      --text-main: #e2e8f0;
+      --text-heading: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-label: #cbd5e1;
+      --border: #334155;
+      --border-strong: #475569;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-text: #ffffff;
+      --note-bg: #172554;
+      --note-border: #1d4ed8;
+      --note-text: #bfdbfe;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --modal-backdrop: rgba(2, 6, 23, 0.7);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .app {
+      width: 100%;
+      max-width: 760px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.35rem; color: var(--text-heading); }
+    .subtitle { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .theme-select, .settings-btn {
+      background: var(--bg-control);
+      color: var(--text-heading);
+      border: 1px solid var(--border-strong);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .theme-select:hover, .settings-btn:hover {
+      background: var(--bg-control-hover);
+    }
+    .settings-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    /* Class / Medium / Syllabus Selector Bar */
+    .profile-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-label);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    select:not(.theme-select), input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: var(--bg-card);
+      color: var(--text-heading);
+    }
+
+    button.primary {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary {
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg-control);
+      color: var(--text-heading);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary:hover { background: var(--bg-control-hover); }
+
+    .chat-box {
+      height: 380px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--bg-subtle);
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 86%;
+      gap: 5px;
+    }
+    .msg-row.user { align-self: flex-end; align-items: flex-end; }
+    .msg-row.bot { align-self: flex-start; align-items: flex-start; }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 0.95rem;
+      width: fit-content;
+    }
+    .msg-row.user .msg {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .msg-row.bot .msg {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-heading);
+    }
+    .system-note {
+      align-self: center;
+      background: var(--note-bg);
+      border: 1px solid var(--note-border);
+      color: var(--note-text);
+      font-size: 0.84rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .preview-img {
+      max-width: 180px;
+      max-height: 140px;
+      border-radius: 6px;
+      display: block;
+      margin-top: 6px;
+    }
+
+    /* Response Action Buttons (Like, Dislike, Copy, Redo) */
+    .msg-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .action-btn {
+      background: var(--bg-control);
+      color: var(--text-label);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .action-btn:hover:not(:disabled) {
+      background: var(--bg-control-hover);
+      color: var(--text-heading);
+    }
+    .action-btn.active-like {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #166534;
+    }
+    .action-btn.active-dislike {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-backdrop);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 1.15rem; color: var(--text-heading); }
+    .modal p { margin: 0 0 14px; font-size: 0.88rem; color: var(--text-muted); }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+    .status-dot.ready { background: #22c55e; }
+
+    @media (max-width: 600px) {
+      .profile-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="app">
+    <div class="header">
+      <div>
+        <h1>AI Study Buddy</h1>
+        <p class="subtitle">Distraction-free homework tutor & LED study assistant</p>
+      </div>
+      <div class="header-actions">
+        <select id="themeSelect" class="theme-select" aria-label="Theme Mode">
+          <option value="light" selected>☀️ Light Mode</option>
+          <option value="paper">📖 Warm Paper</option>
+          <option value="dark">🌙 Dark Mode</option>
+        </select>
+        <button id="openSettingsBtn" class="settings-btn" type="button">
+          <span id="keyStatusDot" class="status-dot"></span>
+          ⚙️ Settings
+        </button>
+      </div>
+    </div>
+
+    <!-- Class, Medium & Syllabus Bar -->
+    <div class="profile-bar">
+      <div class="field">
+        <label for="classSelect">Class</label>
+        <select id="classSelect">
+          <option value="Class 1">Class 1</option>
+          <option value="Class 2">Class 2</option>
+          <option value="Class 3">Class 3</option>
+          <option value="Class 4">Class 4</option>
+          <option value="Class 5">Class 5</option>
+          <option value="Class 6">Class 6</option>
+          <option value="Class 7">Class 7</option>
+          <option value="Class 8">Class 8</option>
+          <option value="Class 9" selected>Class 9</option>
+          <option value="Class 10">Class 10</option>
+          <option value="Class 11">Class 11</option>
+          <option value="Class 12">Class 12</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="mediumSelect">Medium</label>
+        <select id="mediumSelect">
+          <option value="English Medium" selected>English Medium</option>
+          <option value="Tamil Medium">Tamil Medium (தமிழ் வழி)</option>
+          <option value="Hindi Medium">Hindi Medium (हिंदी माध्यम)</option>
+          <option value="Bilingual (English + Tamil)">Bilingual (English + Tamil)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="syllabusSelect">Syllabus</label>
+        <select id="syllabusSelect">
+          <option value="CBSE (NCERT)" selected>CBSE (NCERT)</option>
+          <option value="Tamil Nadu Samacheer Kalvi">TN Samacheer Kalvi</option>
+          <option value="ICSE / ISC">ICSE / ISC</option>
+          <option value="State Board">Other State Board</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="chatBox" class="chat-box">
+      <div class="msg-row bot">
+        <div class="msg">Hi! Select your Class, Medium, and Syllabus above, then ask a question or upload your homework photo.</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="file-row">
+        <input id="imageInput" type="file" accept="image/*" />
+        <button id="clearImgBtn" class="secondary" type="button">Clear Photo</button>
+      </div>
+      <div class="input-row">
+        <input id="promptInput" type="text" placeholder="Ask a homework question or tell me if you feel distracted..." />
+        <button id="sendBtn" class="primary" type="button">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal for API Key -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>⚙️ Settings</h2>
+      <p>Enter your Gemini API key. It is stored locally in your browser so you only need to add it once.</p>
+      <div class="field">
+        <label for="apiKeyInput">Gemini API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="Paste your API key (AQ... or AIza...)" />
+      </div>
+      <div class="modal-actions">
+        <button id="closeSettingsBtn" class="secondary" type="button">Cancel</button>
+        <button id="saveKeyBtn" class="primary" type="button">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { GoogleGenAI } from "https://esm.sh/@google/genai";
+
+    const STORAGE_KEY = "study_buddy_gemini_api_key";
+    const PROFILE_KEY = "study_buddy_student_profile";
+    const THEME_KEY = "study_buddy_theme";
+
+    const themeSelect = document.getElementById("themeSelect");
+    const classSelect = document.getElementById("classSelect");
+    const mediumSelect = document.getElementById("mediumSelect");
+    const syllabusSelect = document.getElementById("syllabusSelect");
+
+    const openSettingsBtn = document.getElementById("openSettingsBtn");
+    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const settingsModal = document.getElementById("settingsModal");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const keyStatusDot = document.getElementById("keyStatusDot");
+
+    const chatBox = document.getElementById("chatBox");
+    const imageInput = document.getElementById("imageInput");
+    const clearImgBtn = document.getElementById("clearImgBtn");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    let apiKey = localStorage.getItem(STORAGE_KEY) || "";
+    let ai = null;
+    let chat = null;
+    let attachedImage = null;
+
+    // Restore theme
+    const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+    document.body.dataset.theme = savedTheme;
+    themeSelect.value = savedTheme;
+
+    themeSelect.addEventListener("change", () => {
+      const chosen = themeSelect.value;
+      document.body.dataset.theme = chosen;
+      localStorage.setItem(THEME_KEY, chosen);
+    });
+
+    // Restore saved Class / Medium / Syllabus
+    const savedProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+    if (savedProfile) {
+      if (savedProfile.studentClass) classSelect.value = savedProfile.studentClass;
+      if (savedProfile.medium) mediumSelect.value = savedProfile.medium;
+      if (savedProfile.syllabus) syllabusSelect.value = savedProfile.syllabus;
+    }
+
+    function buildSystemInstruction() {
+      const studentClass = classSelect.value;
+      const medium = mediumSelect.value;
+      const syllabus = syllabusSelect.value;
+
+      return `
+You are a friendly, focused AI study buddy on a desktop hardware device.
+Student Profile:
+- Grade / Class: ${studentClass}
+- Medium of Instruction: ${medium}
+- Board / Syllabus: ${syllabus}
+
+Rules:
+1. Tailor all explanations, vocabulary, formulas, and examples strictly to ${studentClass} under the ${syllabus} curriculum.
+2. Respond in ${medium} (if Tamil Medium is selected, write clear Tamil explanations with standard technical terms; if Bilingual, explain in simple English with key Tamil terms).
+3. Keep explanations concise, step-by-step, and easy to read on a small LED display.
+4. Never give the final homework answer immediately—guide the student with hints first.
+5. If the student seems distracted or off-topic, gently remind them of their study goal and bring them back to their lesson.
+`;
+    }
+
+    function updateKeyStatus() {
+      keyStatusDot.classList.toggle("ready", Boolean(apiKey));
+    }
+
+    function initChat() {
+      if (!apiKey) {
+        ai = null;
+        chat = null;
+        return;
+      }
+      ai = new GoogleGenAI({ apiKey });
+      chat = ai.chats.create({
+        model: "gemini-4-hydrogen",
+        config: {
+          systemInstruction: buildSystemInstruction(),
+          temperature: 0.4,
+        },
+      });
+    }
+
+    function handleProfileChange() {
+      localStorage.setItem(
+        PROFILE_KEY,
+        JSON.stringify({
+          studentClass: classSelect.value,
+          medium: mediumSelect.value,
+          syllabus: syllabusSelect.value,
+        })
+      );
+      initChat();
+      addSystemNote(`Updated: ${classSelect.value} • ${mediumSelect.value} • ${syllabusSelect.value}`);
+    }
+
+    classSelect.addEventListener("change", handleProfileChange);
+    mediumSelect.addEventListener("change", handleProfileChange);
+    syllabusSelect.addEventListener("change", handleProfileChange);
+
+    // Settings Modal handlers
+    openSettingsBtn.addEventListener("click", () => {
+      apiKeyInput.value = apiKey;
+      settingsModal.classList.add("open");
+    });
+
+    closeSettingsBtn.addEventListener("click", () => {
+      settingsModal.classList.remove("open");
+    });
+
+    settingsModal.addEventListener("click", (e) => {
+      if (e.target === settingsModal) settingsModal.classList.remove("open");
+    });
+
+    saveKeyBtn.addEventListener("click", () => {
+      const entered = apiKeyInput.value.trim();
+      if (!entered) {
+        alert("Please enter a valid Gemini API key.");
+        return;
+      }
+      apiKey = entered;
+      localStorage.setItem(STORAGE_KEY, apiKey);
+      updateKeyStatus();
+      initChat();
+      settingsModal.classList.remove("open");
+      addSystemNote("API key saved in Settings!");
+    });
+
+    // Image attachment
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files?.[0];
+      if (!file) {
+        attachedImage = null;
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        attachedImage = {
+          base64: dataUrl.split(",")[1],
+          mimeType: file.type || "image/jpeg",
+          dataUrl,
+        };
+      };
+      reader.readAsDataURL(file);
+    });
+
+    clearImgBtn.addEventListener("click", () => {
+      imageInput.value = "";
+      attachedImage = null;
+    });
+
+    function addSystemNote(text) {
+      const div = document.createElement("div");
+      div.className = "system-note";
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function addUserMessage(text, imgSrc = null) {
+      const row = document.createElement("div");
+      row.className = "msg-row user";
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg";
+      bubble.textContent = text;
+
+      if (imgSrc) {
+        const img = document.createElement("img");
+        img.src = imgSrc;
+        img.className = "preview-img";
+        bubble.appendChild(img);
+      }
+
+      row.appendChild(bubble);
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function requestTutorReply(promptText, imageObj) {
+      const parts = [];
+      if (imageObj) {
+        parts.push({
+          inlineData: {
+            data: imageObj.base64,
+            mimeType: imageObj.mimeType,
+          },
+        });
+      }
+      parts.push(promptText || "Check this homework and guide me step by step.");
+
+      // Use a fresh generateContent call with current profile instructions so Redo & profile changes always stay accurate
+      const response = await ai.models.generateContent({
+        model: "gemini-4-hydrogen",
+        contents: parts,
+        config: {
+          systemInstruction: buildSystemInstruction(),
+          temperature: 0.4,
+        },
+      });
+      return response.text;
+    }
+
+    function createBotMessageRow(initialText, sourcePrompt, sourceImage) {
+      const row = document.createElement("div");
+      row.className = "msg-row bot";
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg";
+      bubble.textContent = initialText;
+      row.appendChild(bubble);
+
+      const actions = document.createElement("div");
+      actions.className = "msg-actions";
+      actions.style.display = "none";
+
+      const likeBtn = document.createElement("button");
+      likeBtn.type = "button";
+      likeBtn.className = "action-btn";
+      likeBtn.textContent = "👍 Like";
+
+      const dislikeBtn = document.createElement("button");
+      dislikeBtn.type = "button";
+      dislikeBtn.className = "action-btn";
+      dislikeBtn.textContent = "👎 Dislike";
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "action-btn";
+      copyBtn.textContent = "📋 Copy";
+
+      const redoBtn = document.createElement("button");
+      redoBtn.type = "button";
+      redoBtn.className = "action-btn";
+      redoBtn.textContent = "🔄 Redo";
+
+      let rating = null; // "like" | "dislike" | null
+
+      likeBtn.addEventListener("click", () => {
+        rating = rating === "like" ? null : "like";
+        likeBtn.classList.toggle("active-like", rating === "like");
+        dislikeBtn.classList.remove("active-dislike");
+      });
+
+      dislikeBtn.addEventListener("click", () => {
+        rating = rating === "dislike" ? null : "dislike";
+        dislikeBtn.classList.toggle("active-dislike", rating === "dislike");
+        likeBtn.classList.remove("active-like");
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(bubble.textContent);
+          copyBtn.textContent = "✅ Copied";
+          setTimeout(() => {
+            copyBtn.textContent = "📋 Copy";
+          }, 1500);
+        } catch {
+          copyBtn.textContent = "⚠️ Failed";
+        }
+      });
+
+      redoBtn.addEventListener("click", async () => {
+        if (!apiKey) {
+          settingsModal.classList.add("open");
+          return;
+        }
+        if (!ai) initChat();
+
+        rating = null;
+        likeBtn.classList.remove("active-like");
+        dislikeBtn.classList.remove("active-dislike");
+        bubble.textContent = "Regenerating...";
+        redoBtn.disabled = true;
+        sendBtn.disabled = true;
+
+        try {
+          const reply = await requestTutorReply(sourcePrompt, sourceImage);
+          bubble.textContent = reply;
+        } catch (err) {
+          bubble.textContent = `Error: ${err.message}`;
+        } finally {
+          redoBtn.disabled = false;
+          sendBtn.disabled = false;
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
+      });
+
+      actions.append(likeBtn, dislikeBtn, copyBtn, redoBtn);
+      row.appendChild(actions);
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      return {
+        setFinalText(text) {
+          bubble.textContent = text;
+          actions.style.display = "flex";
+          chatBox.scrollTop = chatBox.scrollHeight;
+        },
+        setErrorText(errMsg) {
+          bubble.textContent = `Error: ${errMsg}`;
+          actions.style.display = "none";
+          chatBox.scrollTop = chatBox.scrollHeight;
+        },
+      };
+    }
+
+    async function handleSend() {
+      const text = promptInput.value.trim();
+      if (!text && !attachedImage) return;
+
+      if (!apiKey) {
+        settingsModal.classList.add("open");
+        return;
+      }
+      if (!ai) initChat();
+
+      const currentImg = attachedImage;
+      addUserMessage(text || "[Homework Photo]", currentImg?.dataUrl || null);
+
+      promptInput.value = "";
+      imageInput.value = "";
+      attachedImage = null;
+
+      sendBtn.disabled = true;
+      const botController = createBotMessageRow("Thinking...", text, currentImg);
+
+      try {
+        const reply = await requestTutorReply(text, currentImg);
+        botController.setFinalText(reply);
+      } catch (err) {
+        botController.setErrorText(err.message);
+      } finally {
+        sendBtn.disabled = false;
+        promptInput.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", handleSend);
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleSend();
+    });
+
+    // Initialize on load
+    updateKeyStatus();
+    if (apiKey) {
+      initChat();
+    } else {
+      addSystemNote("Click ⚙️ Settings in the top-right to add your API key.");
+    }
+  </script>
+</body>
+</html>

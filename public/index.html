@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Buddy — Distraction-Free Homework Tutor</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-theme="light">
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-title-row">
+          <h1>Study Buddy</h1>
+          <span id="studentBadge" class="student-badge hidden" title="Signed-in student"></span>
+        </div>
+        <p class="subtitle">Distraction-free homework tutor &amp; focused study companion</p>
+      </div>
+
+      <div class="header-actions">
+        <select id="themeSelect" class="theme-select" aria-label="Theme Mode">
+          <option value="light">Light Mode</option>
+          <option value="paper">Warm Paper Mode</option>
+          <option value="dark">Dark Mode</option>
+        </select>
+
+        <button id="openSettingsBtn" class="header-btn" type="button" aria-label="Open Settings">
+          <span id="configStatusDot" class="status-dot" aria-hidden="true"></span>
+          <span>Settings</span>
+        </button>
+
+        <button id="logoutBtn" class="header-btn logout-btn hidden" type="button">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- Signed-out Authentication View -->
+    <main id="authSection" class="auth-section">
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
+          <button id="loginTabBtn" class="auth-tab active" type="button" role="tab" aria-selected="true">
+            Login
+          </button>
+          <button id="signupTabBtn" class="auth-tab" type="button" role="tab" aria-selected="false">
+            Create Account
+          </button>
+        </div>
+
+        <h2 id="authHeading" class="auth-heading">Welcome back, Student</h2>
+        <p id="authSubtext" class="auth-subtext">
+          Sign in to open your study workspace and step-by-step homework tutor.
+        </p>
+
+        <div id="supabaseNotice" class="inline-banner hidden" role="status">
+          <span>Supabase Project URL &amp; Key are not configured yet.</span>
+          <button id="openSettingsFromAuthBtn" class="link-btn" type="button">Open Settings</button>
+        </div>
+
+        <form id="authForm" class="auth-form" novalidate>
+          <div id="nameFieldGroup" class="field hidden">
+            <label for="authNameInput">Student Name (Optional)</label>
+            <input id="authNameInput" type="text" autocomplete="name" placeholder="e.g., Ananya R." />
+          </div>
+
+          <div class="field">
+            <label for="authEmailInput">Student Email</label>
+            <input id="authEmailInput" type="email" autocomplete="email" required placeholder="student@example.com" />
+          </div>
+
+          <div class="field">
+            <label for="authPasswordInput">Password</label>
+            <input id="authPasswordInput" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters" />
+          </div>
+
+          <div id="authFeedback" class="auth-feedback hidden" role="alert"></div>
+
+          <button id="authSubmitBtn" class="primary full-width" type="submit">
+            Login
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <!-- Signed-in Study Workspace -->
+    <main id="workspaceSection" class="workspace-section hidden">
+      <section class="profile-bar" aria-label="Student Study Profile">
+        <div class="field">
+          <label for="classSelect">Class</label>
+          <select id="classSelect">
+            <option value="Class 1">Class 1</option>
+            <option value="Class 2">Class 2</option>
+            <option value="Class 3">Class 3</option>
+            <option value="Class 4">Class 4</option>
+            <option value="Class 5">Class 5</option>
+            <option value="Class 6">Class 6</option>
+            <option value="Class 7">Class 7</option>
+            <option value="Class 8">Class 8</option>
+            <option value="Class 9" selected>Class 9</option>
+            <option value="Class 10">Class 10</option>
+            <option value="Class 11">Class 11</option>
+            <option value="Class 12">Class 12</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="mediumSelect">Medium</label>
+          <select id="mediumSelect">
+            <option value="English Medium" selected>English Medium</option>
+            <option value="Tamil Medium">Tamil Medium (தமிழ் வழி)</option>
+            <option value="Hindi Medium">Hindi Medium (हिंदी माध्यम)</option>
+            <option value="Bilingual English + Tamil">Bilingual English + Tamil</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="syllabusSelect">Syllabus</label>
+          <select id="syllabusSelect">
+            <option value="CBSE/NCERT" selected>CBSE/NCERT</option>
+            <option value="Tamil Nadu Samacheer Kalvi">Tamil Nadu Samacheer Kalvi</option>
+            <option value="ICSE/ISC">ICSE/ISC</option>
+            <option value="State Board">State Board</option>
+          </select>
+        </div>
+      </section>
+
+      <div id="geminiNotice" class="inline-banner hidden" role="status">
+        <span>Add your Gemini API key on the server (.env) or in Settings to start chatting with Study Buddy.</span>
+        <button id="openSettingsFromChatBtn" class="link-btn" type="button">Open Settings</button>
+      </div>
+
+      <div class="chat-toolbar">
+        <span id="backendStatusLabel" class="chat-status-label">Connected to backend</span>
+        <button id="clearChatBtn" class="secondary small-btn" type="button">Clear Chat</button>
+      </div>
+
+      <section id="chatBox" class="chat-box" aria-live="polite" aria-label="Homework Tutor Chat">
+        <div class="msg-row bot">
+          <div class="msg">Hi! Select your Class, Medium, and Syllabus above, then ask a question or upload a photo of your homework. I will guide you step by step!</div>
+        </div>
+      </section>
+
+      <section class="composer" aria-label="Ask a Homework Question">
+        <div id="imagePreviewBar" class="image-preview-bar hidden">
+          <div class="image-preview-info">
+            <img id="imagePreviewThumb" class="image-preview-thumb" alt="Selected homework preview" />
+            <span id="imagePreviewName" class="image-preview-name"></span>
+          </div>
+          <button id="clearImgBtn" class="secondary small-btn" type="button">Clear Photo</button>
+        </div>
+
+        <div class="input-row">
+          <label for="imageInput" class="upload-btn" title="Upload homework photo">
+            <span>Photo</span>
+            <input id="imageInput" type="file" accept="image/*" class="sr-only" />
+          </label>
+          <input
+            id="promptInput"
+            type="text"
+            placeholder="Ask a homework question or tell me if you feel distracted..."
+            autocomplete="off"
+          />
+          <button id="sendBtn" class="primary" type="button">Send</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Settings</h2>
+        <button id="closeSettingsXBtn" class="icon-close-btn" type="button" aria-label="Close Settings">&times;</button>
+      </div>
+      <p id="settingsModalDesc" class="modal-desc">
+        Configure optional browser overrides if keys are not already set on the backend server (.env).
+      </p>
+
+      <form id="settingsForm" class="settings-form" novalidate>
+        <div class="field">
+          <label for="geminiKeyInput">Gemini API Key <span id="geminiServerTag" class="config-tag hidden">Configured on Server</span></label>
+          <input id="geminiKeyInput" type="password" autocomplete="off" placeholder="Optional if GEMINI_API_KEY is set on backend" />
+        </div>
+
+        <div class="field">
+          <label for="supabaseUrlInput">Supabase Project URL <span id="supabaseServerTag" class="config-tag hidden">Configured on Server</span></label>
+          <input id="supabaseUrlInput" type="url" autocomplete="off" placeholder="https://your-project.supabase.co" />
+        </div>
+
+        <div class="field">
+          <label for="supabaseKeyInput">Supabase Publishable / Anon Key</label>
+          <input id="supabaseKeyInput" type="password" autocomplete="off" placeholder="Optional if SUPABASE_ANON_KEY is set on backend" />
+        </div>
+
+        <div id="settingsFeedback" class="auth-feedback hidden" role="status"></div>
+
+        <div class="modal-actions">
+          <button id="closeSettingsBtn" class="secondary" type="button">Cancel</button>
+          <button id="saveSettingsBtn" class="primary" type="submit">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "study-buddy",
+  "version": "1.0.0",
+  "description": "Study Buddy — distraction-free student homework tutor with Node.js/Express backend, Gemini API, and Supabase Auth/DB",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@supabase/supabase-js": "^2.49.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
