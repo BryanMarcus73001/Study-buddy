@@ -131,7 +131,10 @@
 
       <div class="chat-toolbar">
         <span id="backendStatusLabel" class="chat-status-label">Connected to backend</span>
-        <button id="clearChatBtn" class="secondary small-btn" type="button">Clear Chat</button>
+        <div class="chat-toolbar-actions">
+          <button id="toggleVideoPanelBtn" class="secondary small-btn" type="button">🎬 Explain with Video</button>
+          <button id="clearChatBtn" class="secondary small-btn" type="button">Clear Chat</button>
+        </div>
       </div>
 
       <section id="chatBox" class="chat-box" aria-live="polite" aria-label="Homework Tutor Chat">
@@ -161,6 +164,54 @@
             autocomplete="off"
           />
           <button id="sendBtn" class="primary" type="button">Send</button>
+        </div>
+      </section>
+
+      <!-- Interactive Video Explanation Panel -->
+      <section id="videoPanel" class="video-panel hidden" aria-label="Interactive Video Explanation Player">
+        <div class="video-panel-header">
+          <div>
+            <h2 id="videoPanelTitle" class="video-panel-title">Interactive Video Explanation</h2>
+            <p id="videoSlideStatus" class="video-slide-status">Click "Explain with Video" on any answer to start.</p>
+          </div>
+          <button id="closeVideoPanelBtn" class="icon-close-btn" type="button" aria-label="Close Video Panel">&times;</button>
+        </div>
+
+        <div class="video-stage">
+          <canvas id="videoCanvas" width="800" height="450" aria-label="Animated step-by-step explainer canvas"></canvas>
+        </div>
+
+        <div class="video-timeline-row">
+          <input id="videoTimeline" class="video-timeline" type="range" min="0" max="1000" value="0" aria-label="Video timeline" />
+          <span id="videoProgressLabel" class="video-progress-label">Slide 1 / 1</span>
+        </div>
+
+        <div class="video-controls">
+          <div class="video-controls-left">
+            <button id="videoPlayPauseBtn" class="primary small-btn" type="button">▶ Play</button>
+            <button id="videoReplayBtn" class="secondary small-btn" type="button">↺ Replay</button>
+            <button id="videoPrevSlideBtn" class="secondary small-btn" type="button" title="Previous Slide">⏮ Prev</button>
+            <button id="videoNextSlideBtn" class="secondary small-btn" type="button" title="Next Slide">Next ⏭</button>
+          </div>
+          <div class="video-controls-right">
+            <label class="speed-label" for="videoSpeedSelect">Speed</label>
+            <select id="videoSpeedSelect" class="speed-select" aria-label="Playback speed">
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+            </select>
+            <button id="videoVoiceBtn" class="secondary small-btn" type="button" aria-pressed="true">🔊 Voice On</button>
+            <button id="relatedLessonsBtn" class="secondary small-btn" type="button">🔎 Related Video Lessons</button>
+          </div>
+        </div>
+
+        <div id="relatedLessonsSection" class="related-lessons hidden">
+          <div class="related-lessons-header">
+            <h3>Related Video Lessons</h3>
+            <span id="relatedLessonsStatus" class="related-lessons-status"></span>
+          </div>
+          <div id="relatedLessonsList" class="related-lessons-list"></div>
         </div>
       </section>
     </main>
@@ -194,6 +245,17 @@
         </div>
 
         <div id="settingsFeedback" class="auth-feedback hidden" role="status"></div>
+
+        <div class="sql-setup-box">
+          <div class="sql-setup-header">
+            <label for="supabaseSqlSnippet">Supabase SQL Setup (<code>study_messages</code> &amp; <code>student_profiles</code>)</label>
+            <button id="copySqlBtn" class="secondary small-btn" type="button">📋 Copy SQL</button>
+          </div>
+          <p class="sql-setup-hint">
+            Run this once in <strong>Supabase Dashboard → SQL Editor</strong> to persist chat messages and Like/Dislike ratings.
+          </p>
+          <textarea id="supabaseSqlSnippet" class="sql-snippet" readonly rows="7" spellcheck="false"></textarea>
+        </div>
 
         <div class="modal-actions">
           <button id="closeSettingsBtn" class="secondary" type="button">Cancel</button>

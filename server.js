@@ -11,9 +11,16 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const GEMINI_MODEL = "gemini-4-hydrogen";
 
-const SERVER_GEMINI_KEY = (process.env.GEMINI_API_KEY || "").trim();
-const SERVER_SUPABASE_URL = (process.env.SUPABASE_URL || "").trim();
-const SERVER_SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY || "").trim();
+function cleanEnvValue(value, placeholderFragments = []) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  if (placeholderFragments.some((fragment) => trimmed.includes(fragment))) return "";
+  return trimmed;
+}
+
+const SERVER_GEMINI_KEY = cleanEnvValue(process.env.GEMINI_API_KEY, ["your_gemini_api_key"]);
+const SERVER_SUPABASE_URL = cleanEnvValue(process.env.SUPABASE_URL, ["your-project-id.supabase.co"]);
+const SERVER_SUPABASE_ANON_KEY = cleanEnvValue(process.env.SUPABASE_ANON_KEY, ["your_supabase_anon"]);
 
 const app = express();
 app.use(express.json({ limit: "15mb" }));
@@ -222,7 +229,7 @@ app.put("/api/profile", requireAuthenticatedUser, async (req, res) => {
 app.get("/api/messages", requireAuthenticatedUser, async (req, res) => {
   try {
     const { data, error } = await req.supabase
-      .from("chat_messages")
+      .from("study_messages")
       .select("id, role, content, has_image, rating, student_class, medium, syllabus, created_at")
       .eq("user_id", req.user.id)
       .order("created_at", { ascending: true })
@@ -270,7 +277,7 @@ app.post("/api/messages", requireAuthenticatedUser, async (req, res) => {
     ];
 
     const { data, error } = await req.supabase
-      .from("chat_messages")
+      .from("study_messages")
       .insert(rows)
       .select("id, role");
 
@@ -302,7 +309,7 @@ app.patch("/api/messages/:id", requireAuthenticatedUser, async (req, res) => {
 
   try {
     const { error } = await req.supabase
-      .from("chat_messages")
+      .from("study_messages")
       .update(updates)
       .eq("id", id)
       .eq("user_id", req.user.id);
@@ -323,7 +330,7 @@ app.patch("/api/messages/:id", requireAuthenticatedUser, async (req, res) => {
 app.delete("/api/messages", requireAuthenticatedUser, async (req, res) => {
   try {
     const { error } = await req.supabase
-      .from("chat_messages")
+      .from("study_messages")
       .delete()
       .eq("user_id", req.user.id);
 
@@ -337,6 +344,64 @@ app.delete("/api/messages", requireAuthenticatedUser, async (req, res) => {
     res.json({ cleared: true, persistenceAvailable: true });
   } catch (err) {
     res.status(500).json({ error: err?.message || "Failed to clear messages." });
+  }
+});
+
+app.post("/api/video-lessons", requireAuthenticatedUser, async (req, res) => {
+  const apiKey = SERVER_GEMINI_KEY || String(req.headers["x-gemini-api-key"] || "").trim();
+  const {
+    question = "",
+    explanation = "",
+    studentClass = "Class 9",
+    medium = "English Medium",
+    syllabus = "CBSE/NCERT",
+  } = req.body || {};
+
+  if (!apiKey) {
+    return res.status(400).json({
+      error: "Gemini API key is not configured. Add GEMINI_API_KEY in .env or Settings.",
+    });
+  }
+
+  const prompt = `You are a curriculum curator for a student study app.
+Student Profile:
+- Class: ${studentClass}
+- Medium: ${medium}
+- Syllabus: ${syllabus}
+
+Student Question: ${question || "General concept review"}
+Current Explanation Excerpt: ${String(explanation).slice(0, 700)}
+
+Return a JSON object with a "lessons" array containing exactly 3 focused, distraction-free educational video lesson topics aligned with ${studentClass} (${syllabus}, ${medium}).
+Each lesson object must have:
+- "title": concise lesson title
+- "chapter": subject/chapter name
+- "duration": short estimated duration like "3 min" or "5 min"
+- "whyHelpful": one concise sentence explaining what the student will master
+- "miniLessonSteps": array of 3 or 4 short step-by-step teaching lines (including any key formula if applicable) that can be narrated in an interactive whiteboard slide player
+- "searchQuery": a clean educational search phrase for ${studentClass} ${syllabus} ${medium}`;
+
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: prompt,
+      config: {
+        temperature: 0.3,
+        responseMimeType: "application/json",
+      },
+    });
+
+    const rawText = (response?.text || "").trim();
+    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const parsed = JSON.parse(cleaned);
+    const lessons = Array.isArray(parsed?.lessons) ? parsed.lessons.slice(0, 4) : [];
+    res.json({ lessons });
+  } catch (err) {
+    const status = Number(err?.status) || 500;
+    res.status(status >= 400 && status < 600 ? status : 500).json({
+      error: err?.message || "Failed to load related video lessons.",
+    });
   }
 });
 
